@@ -1,16 +1,32 @@
-﻿# Blackhole Island
+# Blackhole Island
 
-A free Windows 11 desktop preview that puts notifications, volume, screen brightness and video controls in a small, customizable bar above your windows. Your wallpaper stays unchanged.
+A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen brightness and video controls in a small, customizable bar above your windows. Your wallpaper stays unchanged.
 
-**[Download 1.0.21 for Windows 11](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.21.msix)** · [PDF setup guide](Blackhole-Island-Guide.pdf) · [Changelog](CHANGELOG.md) · [C# source](Island.cs)
+**[Download 1.0.31 for Windows 11](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.31.msix)** · [Earlier PDF setup guide](Blackhole-Island-Guide.pdf) · [Changelog](CHANGELOG.md) · [Linear](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1031-d91d1c68d4c0) · [C# source](Island.cs)
 
 > **Unsigned preview.** Installation requires administrator approval and can affect all users. Windows cannot verify the publisher. Review the source and the [checksum](SHA256SUMS.txt) before installing. Use a PC you manage. There is no need to turn off security protections or install a certificate.
 
 ## Get started
 
-1. Download the MSIX and [read the installation steps](Blackhole-Island-Guide.pdf). In PowerShell, run `Get-FileHash .\BlackholeIsland-1.0.21.msix -Algorithm SHA256` in the download folder. Compare the result with SHA256SUMS.txt.
-2. If you trust the build, open Windows PowerShell as administrator in the same folder and run `Add-AppxPackage -Path .\BlackholeIsland-1.0.21.msix -AllowUnsigned`. [Microsoft's unsigned package instructions](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package) explain why double-click installation can fail.
+1. Download the MSIX and [read the installation steps](Blackhole-Island-Guide.pdf). In PowerShell, run `Get-FileHash .\BlackholeIsland-1.0.31.msix -Algorithm SHA256` in the download folder. Compare the result with SHA256SUMS.txt.
+2. If you trust the build, open Windows PowerShell as administrator in the same folder and run `Add-AppxPackage -Path .\BlackholeIsland-1.0.31.msix -AllowUnsigned`. [Microsoft's unsigned package instructions](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package) explain why double-click installation can fail.
 3. Launch **Blackhole Island Preview** from Start. Click the pill to expand and select **Settings**. Alerts are optional.
+
+## What's new in 1.0.31
+
+**Blackhole Dock** brings your pinned apps and five most recently used apps to the bottom of your desktop. Open **Island → Settings → Blackhole Dock** to show or hide it.
+
+- **Make it yours.** Right-click the dock to pin an app or website. Drag icons to reorder them, drag upward to remove them, and drag the divider vertically to resize. Right-click a recent app to keep it in the dock.
+- **Choose how pins work.** Include Windows pins adds taskbar apps alongside yours. Follow Windows taskbar mirrors their order. Turn both off for a fully manual layout.
+- **Keep the bottom edge clear.** With the dock visible, switch on **Hide Windows taskbar** in Island Settings. This experimental setting applies to the primary taskbar for this session. Switch it off or exit the Island to restore the taskbar.
+- **Change networks.** Click the Wi-Fi icon beside the clock, select a network and click Connect. Windows may request location permission for scanning.
+- **Control your history.** Recent app IDs stay on your PC. Turn off Show recent apps in the dock menu to clear them.
+
+**More to come.** Custom icons are still being drawn. For now the dock uses available Windows app icons and fallback artwork. You can try your own PNGs in the Icons folder beside the app preferences. Match each filename to its app name and restart the Island.
+
+[All changes since 1.0.21](CHANGELOG.md) · [Linear project changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1031-d91d1c68d4c0) (workspace access may be required)
+
+The PDF covers the earlier 1.0.21 setup. Use the current filename and checksum above when installing this version.
 
 ## Using the island
 
@@ -31,3 +47,4 @@ Windows Clock detection is experimental. Media controls require a video session 
 Use 64-bit Windows 11 with the built-in .NET Framework compiler and Windows PowerShell. Download the repository ZIP, extract it, review [Build.ps1](Build.ps1) and run `.\Build.ps1` from the project folder if permitted by your device policy. The script compiles [Island.cs](Island.cs), generates the icons and manifest, then writes an unsigned MSIX to `outputs`. It does not install the app. Local build checksums can differ.
 
 [Report an issue](https://github.com/kinanissa/blackholehompage1.0/issues) · Never include private notification text or personal settings in a report.
+

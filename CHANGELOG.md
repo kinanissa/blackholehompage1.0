@@ -1,6 +1,54 @@
-﻿# Blackhole Island changelog
+# Blackhole Island changelog
 
-[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.21.msix)
+[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.31.msix)
+
+[Linear changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1031-d91d1c68d4c0)
+
+## 1.0.31 — Keep the Windows taskbar out of the way
+
+With Blackhole Dock visible, open **Island → Settings → Hide Windows taskbar**. This optional switch targets the primary taskbar so moving the pointer to the screen edge won't bring it over the dock. Switch it off, hide the dock, or exit the Island to restore it. It resets on restart. A helper watches for unexpected exits. Restore behavior was tested on a sample window. Live behavior may vary by Windows build.
+
+## 1.0.30 — Less background work
+
+The Island checks video playback while the controls are visible, reuses animation frames, and clears unused icons. Short tests showed lower memory usage after restart. CPU results varied.
+
+## 1.0.29 — Wi-Fi menu redesign
+
+Signal bars replace technical readings. The menu now uses the Island's dark background, rounded buttons, and a small checkmark in your chosen accent color.
+
+## 1.0.28 — Wi-Fi beside the clock and automatic pin imports
+
+* Click the Wi-Fi icon beside the clock to open the connection menu.
+* **Include Windows pins** adds Windows taskbar apps to your custom dock. **Follow Windows taskbar** mirrors the Windows pin order instead. Turn mirroring off to arrange apps yourself.
+* Recent app IDs are saved locally so closing an app or restarting the Island keeps it in the list. Turn off **Show recent apps** to clear the list.
+
+## 1.0.27 — Resize the dock and switch Wi-Fi networks
+
+* Drag the divider up or down to resize the dock. Your size is saved.
+* Recents now holds five distinct apps. Reusing one moves it to the front. A sixth replaces the oldest.
+* Check the current network, refresh nearby networks, choose one and click **Connect**. Enter a password if needed. Windows may require location permission to scan. Live switching hasn't been verified on every adapter.
+
+## 1.0.26 — Drag feedback
+
+Icons lift and follow the pointer. Drag upward until the red minus appears, then release to remove an item from that section. Drag back before releasing to cancel removal. Pinned apps can also appear in Recents.
+
+## 1.0.25 — More room for apps
+
+Restored the default app lineup and moved **All apps** from the black hole button into the dock's right-click menu.
+
+## 1.0.24 — Recent apps and custom layouts
+
+A divider separates pinned apps from recently used ones. Drag apps to reorder them. Drag a recent app into the pinned section or right-click it and choose **Keep in Dock**.
+
+## 1.0.23 — Windows icons and taskbar mirroring
+
+The dock uses installed app icons where available. Right-click to pin apps or websites or follow Windows pins. Custom PNGs can override app icons by name.
+
+## 1.0.22 — Blackhole Dock
+
+Added a floating desktop dock with hover magnification, launch animations and an option to tuck away under maximized windows. Move the pointer to the lower edge to reveal it. Toggle the dock from Island Settings.
+
+**More to come.** The custom icon set is still being drawn. This preview uses the icons already on your PC and fallback artwork where needed.
 
 ## 1.0.21 — Screen brightness controls
 
@@ -56,4 +104,5 @@ Moved to unsigned MSIX packaging for the permission-based notification listener.
 - Added rounded controls, colors, position, opacity, time format, battery and always-on-top preferences.
 - Limited playback controls to identified active videos.
 - Replaced the built-in timer with experimental Windows Clock detection, volume indicators and Windows notifications.
+
 
