@@ -2,7 +2,7 @@
 
 A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen brightness and video controls in a small, customizable bar above your windows. Your wallpaper stays unchanged.
 
-**[Download 1.0.36 for Windows 11](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.36.msix)** · [Earlier PDF setup guide](Blackhole-Island-Guide.pdf) · [Changelog](CHANGELOG.md) · [Linear](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1036-d91d1c68d4c0) · [C# source](Island.cs)
+**[Download 1.0.36 for Windows 11](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.36.msix)** · [PDF setup guide](Blackhole-Island-Guide.pdf) · [Changelog](CHANGELOG.md) · [Linear](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1036-d91d1c68d4c0) · [C# source](Island.cs)
 
 > **Unsigned preview.** Installation requires administrator approval and can affect all users. Windows cannot verify the publisher. Review the source and the [checksum](SHA256SUMS.txt) before installing. Use a PC you manage. There is no need to turn off security protections or install a certificate.
 
@@ -33,7 +33,7 @@ A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen
 
 [All changes since 1.0.21](CHANGELOG.md) · [Linear project changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1036-d91d1c68d4c0) (workspace access may be required)
 
-The PDF covers the earlier 1.0.21 setup. Use the current filename and checksum above when installing this version.
+[Read the v1.0.36 guide](Blackhole-Island-Guide.pdf) for installation (page 1), alerts (page 2), sound and brightness (page 3), dock settings (page 4), and Clock, Wi-Fi and startup (page 5).
 
 ## Using the island
 
