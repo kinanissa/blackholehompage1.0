@@ -2,17 +2,21 @@
 
 A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen brightness and video controls in a small, customizable bar above your windows. Your wallpaper stays unchanged.
 
-**[Download 1.0.36 for Windows 11](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.36.msix)** · [PDF setup guide](Blackhole-Island-Guide.pdf) · [Changelog](CHANGELOG.md) · [Linear](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1036-d91d1c68d4c0) · [C# source](Island.cs)
+**[Download 1.0.37 for Windows 11](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.37.msix)** · [PDF setup guide](Blackhole-Island-Guide.pdf) · [Changelog](CHANGELOG.md) · [Linear](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1037-d91d1c68d4c0) · [C# source](Island.cs)
 
 > **Unsigned preview.** Installation requires administrator approval and can affect all users. Windows cannot verify the publisher. Review the source and the [checksum](SHA256SUMS.txt) before installing. Use a PC you manage. There is no need to turn off security protections or install a certificate.
 
 ## Get started
 
-1. Download the MSIX and [read the installation steps](Blackhole-Island-Guide.pdf). In PowerShell, run `Get-FileHash .\BlackholeIsland-1.0.36.msix -Algorithm SHA256` in the download folder. Compare the result with SHA256SUMS.txt.
-2. If you trust the build, open Windows PowerShell as administrator in the same folder and run `Add-AppxPackage -Path .\BlackholeIsland-1.0.36.msix -AllowUnsigned`. [Microsoft's unsigned package instructions](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package) explain why double-click installation can fail.
+1. Download the MSIX and [read the installation steps](Blackhole-Island-Guide.pdf). In PowerShell, run `Get-FileHash .\BlackholeIsland-1.0.37.msix -Algorithm SHA256` in the download folder. Compare the result with SHA256SUMS.txt.
+2. If you trust the build, open Windows PowerShell as administrator in the same folder and run `Add-AppxPackage -Path .\BlackholeIsland-1.0.37.msix -AllowUnsigned`. [Microsoft's unsigned package instructions](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package) explain why double-click installation can fail.
 3. Launch **Blackhole Island Preview** from Start. Click the pill to expand and select **Settings**. Alerts are optional.
 
-## What's new in 1.0.36
+## What's new in 1.0.37
+
+**Timers stay visible when you minimize Windows Clock.** Wait until the timer appears on the Island before minimizing. The Island counts down from the last reading and resyncs when you restore the timer view. Windows Clock handles the alarm.
+
+## Display and activity features
 
 - **See what's running.** Open and minimized apps get an underline. The line and the full-screen dock reveal bar match your Island accent.
 - **Follow Windows Clock.** The Island widens for visible timers between the time and battery. Paused timers get a pause mark. Stopwatch and Focus detection depend on what Windows Clock exposes.
@@ -31,9 +35,9 @@ A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen
 
 **More to come.** Custom icons are still being drawn. For now the dock uses available Windows app icons and fallback artwork. You can try your own PNGs in the Icons folder beside the app preferences. Match each filename to its app name and restart the Island.
 
-[All changes since 1.0.21](CHANGELOG.md) · [Linear project changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1036-d91d1c68d4c0) (workspace access may be required)
+[All changes since 1.0.21](CHANGELOG.md) · [Linear project changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1037-d91d1c68d4c0) (workspace access may be required)
 
-[Read the v1.0.36 guide](Blackhole-Island-Guide.pdf) for installation (page 1), alerts (page 2), sound and brightness (page 3), dock settings (page 4), and Clock, Wi-Fi and startup (page 5).
+[Read the v1.0.37 guide](Blackhole-Island-Guide.pdf) for installation (page 1), alerts (page 2), sound and brightness (page 3), dock settings (page 4), and Clock, Wi-Fi and startup (page 5).
 
 ## Using the island
 

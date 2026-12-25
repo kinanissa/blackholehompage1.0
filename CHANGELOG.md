@@ -1,8 +1,14 @@
 # Blackhole Island changelog
 
-[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.36.msix)
+[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.37.msix)
 
-[Linear changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1036-d91d1c68d4c0)
+[Linear changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1037-d91d1c68d4c0)
+
+## 1.0.37 — Keep timers visible when Clock is minimized
+
+Start a timer in Windows Clock and wait for it to appear on the Island. You can then minimize Clock. The Island counts down from the last reading, keeps paused timers steady and removes finished timers. Restore the timer view to sync any changes. Windows Clock still handles the alarm.
+
+Tested countdown, pause, reset, expiry and hour rollover with simulated readings and a minimized test window. Live behavior can vary with the Windows Clock version.
 
 ## 1.0.36 — See which apps are open
 

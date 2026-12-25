@@ -56,11 +56,36 @@ class Activity{
  return muted?-1:(int)Math.Round(level*100);
  }catch{audio=null;return -2;}
  }
- public static string Clock(){
- if(!ClockWindow())return "";
- return ClockDetails();
+  [DllImport("user32.dll",EntryPoint="IsIconic")]static extern bool ClockMinimized(IntPtr h);
+ [DllImport("user32.dll",EntryPoint="GetForegroundWindow")]static extern IntPtr ClockFront();
+ static IntPtr observedClock;
+ public static bool ClockFocused(){return observedClock!=IntPtr.Zero&&ClockFront()==observedClock;}
+ class TimerReading{
+ public string prefix;public int seconds;public bool paused;
+ public string Display(int elapsed){
+ int n=paused?seconds:seconds-elapsed;
+ if(n<=0)return "";
+ return prefix+(n>=3600?(n/3600).ToString("00")+":":"")+(n/60%60).ToString("00")+":"+(n%60).ToString("00");
  }
- [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+ }
+ static TimerReading[] savedTimers=new TimerReading[0];
+ static long sampled;
+ static TimerReading Reading(string label,string time,bool paused){
+ int n=0;foreach(string part in time.Split(':'))n=checked(n*60+int.Parse(part));
+ return new TimerReading{prefix=(label==""?"Timer":label)+(paused?" Ⅱ ":" "),seconds=n,paused=paused};
+ }
+ static string FromSnapshot(long now){
+ var values=new List<string>();int elapsed=(int)Math.Max(0,(now-sampled)/TimeSpan.TicksPerSecond);
+ foreach(var r in savedTimers){string text=r.Display(elapsed);if(text!="")values.Add(text);}
+ return string.Join("   ·   ",values);
+ }
+ static string Snapshot(){return FromSnapshot(DateTime.UtcNow.Ticks);}
+ public static string Clock(){
+ try{
+ if(observedClock!=IntPtr.Zero&&ClockMinimized(observedClock)&&savedTimers.Length>0)return Snapshot();if(!ClockWindow()){observedClock=IntPtr.Zero;savedTimers=new TimerReading[0];return "";}
+ return ClockDetails();
+ }catch{return Snapshot();}
+ }[StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
  struct Entry{public uint size,usage,pid;public UIntPtr heap;public uint module,threads,parent;public int priority;public uint flags;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)]public string exe;}
  [DllImport("kernel32.dll")]static extern IntPtr CreateToolhelp32Snapshot(uint flags,uint pid);
  [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]static extern bool Process32First(IntPtr snap,ref Entry e);
@@ -95,8 +120,7 @@ class Activity{
  if(p.MainWindowHandle!=IntPtr.Zero){root=AutomationElement.FromHandle(p.MainWindowHandle);break;}
  }}
  if(root==null)root=AutomationElement.RootElement.FindFirst(TreeScope.Children,new AndCondition(new PropertyCondition(AutomationElement.NameProperty,"Clock"),new PropertyCondition(AutomationElement.ClassNameProperty,"ApplicationFrameWindow")));
- if(root==null)return "";
- var result=new List<string>();
+ if(root==null)return Snapshot();observedClock=new IntPtr(root.Current.NativeWindowHandle);if(ClockMinimized(observedClock)&&savedTimers.Length>0)return Snapshot();var readings=new List<TimerReading>();bool complete=false;var result=new List<string>();
  var cache=new CacheRequest();
  cache.Add(AutomationElement.AutomationIdProperty);cache.Add(AutomationElement.NameProperty);cache.Add(AutomationElement.ClassNameProperty);
  bool timer=false,watch=false,focus=false,paused=false,started=false;
@@ -110,7 +134,7 @@ class Activity{
  if(id=="timervaluetext"){t=FormatClock(name);continue;}
  if(id=="timerplaypausebutton"){started=started||low.Contains("pause")&&!low.Contains("paused");paused=paused||low.Contains("paused");continue;}
  if(id=="timernametext"){label=name;if(label.Length>18)label=label.Substring(0,17)+"…";
- if((paused||started)&&t!="")result.Add((label==""?"Timer":label)+(paused?" Ⅱ ":" ")+t);continue;}
+ complete=true;if((paused||started)&&t!="")readings.Add(Reading(label,t,paused));continue;}
  if(timer)continue;
  if(id.Contains("stopwatch")||id.Contains("lapbutton")||low.Contains("stopwatch running"))watch=true;
  if(id.Contains("focus")||low.Contains("focus session"))focus=true;
@@ -123,7 +147,7 @@ class Activity{
  }
  }
  }
- if(!timer&&(started||paused)){
+ if(timer&&complete&&!ClockMinimized(observedClock)){savedTimers=readings.ToArray();sampled=DateTime.UtcNow.Ticks;}string pending=Snapshot();if(pending!="")result.Add(pending);if(!timer&&(started||paused)){
  if(v==""&&parts.Length==6)v=parts.Substring(0,2)+":"+parts.Substring(2,2)+":"+parts.Substring(4);
  result.Add((watch?"Stopwatch":focus?"Focus":"Clock")+(paused?" Ⅱ":"")+(v==""?"":" "+v));}
  return string.Join("   ·   ",result);
@@ -636,7 +660,7 @@ partial class Island:Form,IMessageFilter {
   tick.Interval=120;tick.Tick+=delegate{
    if(trayGuard!=null&&trayGuard.HasExited){RestoreTray();foreach(var h in Trays())ShowWindowAsync(h,8);}long now=uptime.ElapsedMilliseconds;if(!preview&&now>=screenDue){screenDue=now+1800;CheckDisplays();}
    if(brightMode&&now>=lightDue){lightDue=now+(brightFailed?30000:lightWatcher==null?700:20000);UpdateLight(0);} if(now>=volDue){volDue=now+(keys?430:180);ReadVolume();}
-   if(now>=clockDue){clockDue=now+(countdown==""?1800:820);ReadClock();}
+   if(now>=clockDue){clockDue=now+(Activity.ClockFocused()?390:countdown==""?1000:720);ReadClock();}
    if(now>=bannerDue){bannerDue=now+900;ReadBanner();}
    if(expanded&&!settings&&!banner&&now>=videoDue){videoDue=now+(video?550:1200);CheckVideo();}
    int target=banner&&!privateMode?108:expanded?(settings?374:video?171:93):42;
@@ -1566,6 +1590,7 @@ Bitmap Art(string name){Bitmap icon;if(!art.TryGetValue(name,out icon)){icon=Ico
  protected override void Dispose(bool disposing){if(disposing){FreeFrame();EndFloat();monitor.Dispose();animation.Dispose();foreach(var img in art.Values)img.Dispose();art.Clear();}base.Dispose(disposing);}
  }
 }
+
 
 
 
