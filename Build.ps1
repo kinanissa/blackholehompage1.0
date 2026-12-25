@@ -9,7 +9,7 @@ if($LASTEXITCODE -ne 0){exit 1}
 $ErrorActionPreference='Stop'
 @'
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" IgnorableNamespaces="uap rescap uap3">
-<Identity Name="BlackholeHompage.IslandPreview" ProcessorArchitecture="neutral" Publisher="CN=BlackholeHompage, OID.2.25.311729368913984317654407730594956997722=1" Version="1.0.31.0"/>
+<Identity Name="BlackholeHompage.IslandPreview" ProcessorArchitecture="neutral" Publisher="CN=BlackholeHompage, OID.2.25.311729368913984317654407730594956997722=1" Version="1.0.36.0"/>
 <Properties><DisplayName>Blackhole Island Preview</DisplayName><PublisherDisplayName>BlackholeHompage</PublisherDisplayName><Logo>Store.png</Logo></Properties>
 <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
 <Resources><Resource Language="en-us"/></Resources>
@@ -34,7 +34,7 @@ static IStream Open(string path,bool write=false){IStream file;SHCreateStreamOnF
 [DllImport("urlmon.dll",CharSet=CharSet.Unicode,PreserveSig=false)]static extern void CreateUri(string uri,int flags,IntPtr reserved,out IntPtr result);
 static void Main(){
 try{
-Factory f=(Factory)new Appx();Writer w;Options opts=new Options();var dest=Open("outputs/BlackholeIsland-1.0.31.msix",true);CreateUri("http://www.w3.org/2001/04/xmlenc#sha256",0,IntPtr.Zero,out opts.uri);f.CreatePackageWriter(dest,ref opts,out w);
+Factory f=(Factory)new Appx();Writer w;Options opts=new Options();var dest=Open("outputs/BlackholeIsland-1.0.36.msix",true);CreateUri("http://www.w3.org/2001/04/xmlenc#sha256",0,IntPtr.Zero,out opts.uri);f.CreatePackageWriter(dest,ref opts,out w);
 foreach(string name in new[]{"Island.exe","Small.png","Store.png","Large.png"}){
 if(name.EndsWith("png")){
 int n=name=="Small.png"?44:name=="Store.png"?50:150;
@@ -47,4 +47,5 @@ w.Close(Open("work/AppxManifest.xml"));dest.Commit(0);Console.WriteLine("Closed 
 & C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /out:work\Pack.exe work\Pack.cs
 .\work\Pack.exe
 if($LASTEXITCODE -ne 0){throw 'Packaging failed'}
+
 

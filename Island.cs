@@ -73,30 +73,69 @@ class Activity{
  if(e.exe=="Time.exe"||e.exe=="WindowsAlarms.exe"||e.exe=="Microsoft.WindowsAlarms.exe")return true;}
  return false;}finally{CloseHandle(snap);}
  }
+ 
+ public static string FormatClock(string value){
+ var colon=System.Text.RegularExpressions.Regex.Match(value,@"(?<!\d)(?:\d{1,3}:)?\d{1,2}:\d{2}(?!\d)");
+ if(colon.Success)return colon.Value;
+ var fields=System.Text.RegularExpressions.Regex.Matches(value.ToLowerInvariant(),@"(\d+)\s*(hours?|minutes?|seconds?|milliseconds?)\b");
+ if(fields.Count==0)return "";
+ int seconds=0;
+ foreach(System.Text.RegularExpressions.Match m in fields){
+ int n;if(!int.TryParse(m.Groups[1].Value,out n)||n>99999)return "";
+ string unit=m.Groups[2].Value;
+ if(unit.StartsWith("mill"))continue;
+ seconds+=n*(unit.StartsWith("hour")?3600:unit.StartsWith("min")?60:1);
+ }
+ return (seconds>=3600?(seconds/3600).ToString("00")+":":"")+(seconds/60%60).ToString("00")+":"+(seconds%60).ToString("00");
+ }
  static string ClockDetails(){
+ AutomationElement root=null;
  foreach(string name in new[]{"Time","WindowsAlarms","Microsoft.WindowsAlarms"}){
  foreach(Process p in Process.GetProcessesByName(name))using(p){
- if(p.MainWindowHandle==IntPtr.Zero)continue;
- var root=AutomationElement.FromHandle(p.MainWindowHandle);
- var buttons=root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button));
- bool running=false;
- foreach(AutomationElement b in buttons)if((b.Current.Name+" "+b.Current.AutomationId).ToLowerInvariant().Contains("pause"))running=true;
- if(!running)continue;
- var texts=root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text));
- foreach(AutomationElement el in texts){
- string text=el.Current.Name.Trim();
- if(System.Text.RegularExpressions.Regex.IsMatch(text,@"^\d{1,2}:\d{2}:\d{2}$"))return text;
+ if(p.MainWindowHandle!=IntPtr.Zero){root=AutomationElement.FromHandle(p.MainWindowHandle);break;}
+ }}
+ if(root==null)root=AutomationElement.RootElement.FindFirst(TreeScope.Children,new AndCondition(new PropertyCondition(AutomationElement.NameProperty,"Clock"),new PropertyCondition(AutomationElement.ClassNameProperty,"ApplicationFrameWindow")));
+ if(root==null)return "";
+ var result=new List<string>();
+ var cache=new CacheRequest();
+ cache.Add(AutomationElement.AutomationIdProperty);cache.Add(AutomationElement.NameProperty);cache.Add(AutomationElement.ClassNameProperty);
+ bool timer=false,watch=false,focus=false,paused=false,started=false;
+ string t="",v="",label="",parts="";
+ using(cache.Activate()){
+ var all=root.FindAll(TreeScope.Descendants,System.Windows.Automation.Condition.TrueCondition);
+ foreach(AutomationElement el in all){
+ var info=el.Cached;string id=(info.AutomationId??"").ToLowerInvariant(),name=(info.Name??"").Trim(),low=name.ToLowerInvariant();
+ if(id=="timerviewgrid"){
+ timer=true;t="";label="";paused=low.Contains("paused");started=low.Contains("running");continue;}
+ if(id=="timervaluetext"){t=FormatClock(name);continue;}
+ if(id=="timerplaypausebutton"){started=started||low.Contains("pause")&&!low.Contains("paused");paused=paused||low.Contains("paused");continue;}
+ if(id=="timernametext"){label=name;if(label.Length>18)label=label.Substring(0,17)+"…";
+ if((paused||started)&&t!="")result.Add((label==""?"Timer":label)+(paused?" Ⅱ ":" ")+t);continue;}
+ if(timer)continue;
+ if(id.Contains("stopwatch")||id.Contains("lapbutton")||low.Contains("stopwatch running"))watch=true;
+ if(id.Contains("focus")||low.Contains("focus session"))focus=true;
+ if(low.Contains("paused")||low=="resume"||low=="continue")paused=true;
+ if(low=="pause"||low.StartsWith("pause ")||low.EndsWith(", pause")||low=="stop"||low.StartsWith("stop stopwatch"))started=true;
+ if(info.ClassName=="TextBlock"||info.ClassName=="TimeTextBlock"||id.Contains("time")||id.Contains("duration")||id.Contains("stopwatch")){
+ string parsed=FormatClock(name);
+ if(parsed!=""&&(v==""||parsed.Length>v.Length))v=parsed;
+ if(System.Text.RegularExpressions.Regex.IsMatch(name,@"^\d{2}$")&&parts.Length<6)parts+=name;
  }
- }}return "";
  }
-}
+ }
+ if(!timer&&(started||paused)){
+ if(v==""&&parts.Length==6)v=parts.Substring(0,2)+":"+parts.Substring(2,2)+":"+parts.Substring(4);
+ result.Add((watch?"Stopwatch":focus?"Focus":"Clock")+(paused?" Ⅱ":"")+(v==""?"":" "+v));}
+ return string.Join("   ·   ",result);
+ }
 
-class Horizon : Form {
- [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+ }
+ class Horizon : Form {
+ [DllImport("user32.dll")] static extern bool SetProcessDPIAware();[DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
  [DllImport("user32.dll")] static extern void keybd_event(byte key,byte scan,int flags,UIntPtr extra);
  public static void Key(byte k){keybd_event(k,0,0,UIntPtr.Zero); keybd_event(k,0,2,UIntPtr.Zero);}
  [STAThread] static void Main(string[] args){
- if(args.Length==3&&args[0]=="--watch-tray"){Island.WatchTray(args[1],args[2]);return;}SetProcessDPIAware();Application.EnableVisualStyles();if(args.Length==1&&args[0]=="--dock-preview"){try{Island.DockPreview();}catch(Exception ex){File.WriteAllText("work/docktest.txt",ex.ToString());Environment.Exit(1);}return;}
+ if(args.Length==3&&args[0]=="--watch-tray"){Island.WatchTray(args[1],args[2]);return;}SetProcessDPIAware();Application.EnableVisualStyles();SetThreadDpiAwarenessContext(new IntPtr(-4));if(args.Length==1&&args[0]=="--dock-preview"){try{Island.DockPreview();}catch(Exception ex){File.WriteAllText("work/docktest.txt",ex.ToString());Environment.Exit(1);}return;}
  if(args.Length==1 && args[0]=="--test"){
  try{BrowserTabs.Test();Island.TestCatalog();}catch(Exception ex){File.WriteAllText("work/catalog.txt",ex.ToString());}var sys=new Activity();int level=sys.Volume();
  File.WriteAllText("work/monitor.txt","Audio endpoint readable: "+(level>=-1)+" Clock read completed: "+(Activity.Clock()!=null));return;}
@@ -116,20 +155,35 @@ partial class Island:Form,IMessageFilter {
  System.Threading.EventWaitHandle stopTray;
  Process trayGuard;
  static IntPtr Tray(){return FindWindow("Shell_TrayWnd",null);}
- public static void WatchTray(string parent,string token){
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string cls,string title);
+ static IEnumerable<IntPtr> Trays(){
+ var first=Tray();if(first!=IntPtr.Zero)yield return first;
+ var h=IntPtr.Zero;
+ for(int i=0;i<64;i++){
+ h=FindWindowEx(IntPtr.Zero,h,"Shell_SecondaryTrayWnd",null);
+ if(h==IntPtr.Zero)break;
+ yield return h;
+ }}
+ void ResumeTray(){
+ try{
+ var marker=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packages","BlackholeHompage.IslandPreview_fzhaaz55e7cp2","LocalState","resume134.txt");
+ if(!File.Exists(marker))return;
+ var age=DateTime.UtcNow-File.GetLastWriteTimeUtc(marker);File.Delete(marker);
+ if(age.TotalSeconds>=0&&age.TotalSeconds<90&&dock!=null&&dock.Visible)ToggleTray();
+ }catch{}
+ } public static void WatchTray(string parent,string token){
  int pid;Guid id;
  if(!int.TryParse(parent,out pid)||!Guid.TryParseExact(token,"N",out id))return;
  try{using(var host=Process.GetProcessById(pid))
  using(var stop=System.Threading.EventWaitHandle.OpenExisting("IslandTray"+token)){
  if(host.ProcessName!=Process.GetCurrentProcess().ProcessName||host.SessionId!=Process.GetCurrentProcess().SessionId)return;
- IntPtr hidden=IntPtr.Zero;
+ var hidden=new HashSet<IntPtr>();
  try{
  while(!host.HasExited&&!stop.WaitOne(0)){
- var h=Tray();
- if(h!=IntPtr.Zero&&IsWindowVisible(h)&&ShowWindowAsync(h,0))hidden=h;
+ foreach(var h in Trays())if(IsWindowVisible(h)&&ShowWindowAsync(h,0))hidden.Add(h);
  if(stop.WaitOne(250))break;
  }
- }finally{if(hidden!=IntPtr.Zero&&Tray()==hidden)ShowWindowAsync(hidden,8);}
+ }finally{foreach(var h in Trays())if(hidden.Contains(h))ShowWindowAsync(h,8);}
  }}catch{}
  }
  void RestoreTray(){
@@ -540,7 +594,7 @@ partial class Island:Form,IMessageFilter {
   catch(Exception ex){MessageBox.Show("Could not save volume key preference. "+ex.Message);}
   Invalidate();
  }
- protected override void OnFormClosed(FormClosedEventArgs e){RestoreTray();if(dock!=null)dock.Dispose();StopLight();KeysOff();base.OnFormClosed(e);}
+ protected override void OnFormClosed(FormClosedEventArgs e){foreach(var a in extras)a.Dispose();extras.Clear();RestoreTray();if(dock!=null)dock.Dispose();StopLight();KeysOff();base.OnFormClosed(e);}
  public bool PreFilterMessage(ref Message m){
  if(m.Msg!=0x312||!keys)return false;
  int k=m.WParam.ToInt32();if(k<173||k>175)return false;
@@ -558,7 +612,7 @@ partial class Island:Form,IMessageFilter {
  DateTime showUntil;
  async void ReadClock(){
  if(reading)return;reading=true;
- try{countdown=await System.Threading.Tasks.Task.Run(()=>Activity.Clock());}catch{countdown="";}finally{reading=false;}
+ try{var value=await System.Threading.Tasks.Task.Run(()=>Activity.Clock());if(countdown!=value){countdown=value;Invalidate();}}catch{}finally{reading=false;}
  }
  void ReadVolume(){
  int next=system.Volume();
@@ -578,17 +632,20 @@ partial class Island:Form,IMessageFilter {
   Text="Blackhole Island";StartPosition=FormStartPosition.Manual;
   Font=new Font("Segoe UI",15,GraphicsUnit.Pixel);ForeColor=Color.White;Cursor=Cursors.Hand;
   Size=new Size(260,42);LayoutPill();
-  if(!preview)Shown+=delegate{RestoreKeys();RestoreLight();RestoreDock();try{var saved=File.ReadAllLines(file);privateMode=saved.Length>7&&saved[7]=="private";enabled=saved.Length>6&&saved[6]=="on"&&UserNotificationListener.Current.GetAccessStatus()==UserNotificationListenerAccessStatus.Allowed;}catch{};};
+  if(!preview)Shown+=delegate{RestoreKeys();RestoreLight();RestoreDock();CheckDisplays();ResumeTray();try{var saved=File.ReadAllLines(file);privateMode=saved.Length>7&&saved[7]=="private";enabled=saved.Length>6&&saved[6]=="on"&&UserNotificationListener.Current.GetAccessStatus()==UserNotificationListenerAccessStatus.Allowed;}catch{};};
   tick.Interval=120;tick.Tick+=delegate{
-   if(trayGuard!=null&&trayGuard.HasExited){RestoreTray();var h=Tray();if(h!=IntPtr.Zero)ShowWindowAsync(h,8);}long now=uptime.ElapsedMilliseconds;
+   if(trayGuard!=null&&trayGuard.HasExited){RestoreTray();foreach(var h in Trays())ShowWindowAsync(h,8);}long now=uptime.ElapsedMilliseconds;if(!preview&&now>=screenDue){screenDue=now+1800;CheckDisplays();}
    if(brightMode&&now>=lightDue){lightDue=now+(brightFailed?30000:lightWatcher==null?700:20000);UpdateLight(0);} if(now>=volDue){volDue=now+(keys?430:180);ReadVolume();}
-   if(now>=clockDue){clockDue=now+(countdown==""?4500:950);ReadClock();}
+   if(now>=clockDue){clockDue=now+(countdown==""?1800:820);ReadClock();}
    if(now>=bannerDue){bannerDue=now+900;ReadBanner();}
    if(expanded&&!settings&&!banner&&now>=videoDue){videoDue=now+(video?550:1200);CheckVideo();}
    int target=banner&&!privateMode?108:expanded?(settings?374:video?171:93):42;
-   if(Height!=target){int delta=target-Height;Height+=Math.Sign(delta)*Math.Min(Math.Abs(delta),Math.Abs(delta)/4+2);Width=260+Math.Min(146,(Height-42)*3);LayoutPill();}
-   tick.Interval=Height==target?(keys?220:165):24;
-   string next=Header();
+    int wanted=target==42?260:406;
+ if(countdown!=""&&!settings&&!banner)wanted=Math.Max(wanted,Math.Min(880,264+countdown.Length*9));
+ if(Height!=target||Width!=wanted){
+ int delta=target-Height;Height+=Math.Sign(delta)*Math.Min(Math.Abs(delta),Math.Abs(delta)/4+2);
+ int dx=wanted-Width;Width+=Math.Sign(dx)*Math.Min(Math.Abs(dx),Math.Abs(dx)/4+3);LayoutPill();}
+ tick.Interval=Height==target&&Width==wanted?(keys?220:165):24;string next=Header();
    if(status!=next){status=next;Invalidate();}
   };tick.Start();
  }
@@ -611,7 +668,7 @@ partial class Island:Form,IMessageFilter {
   using(GraphicsPath path=new GraphicsPath()){
    path.AddArc(0,0,42,42,180,90);path.AddArc(Width-42,0,42,42,270,90);
    path.AddArc(Width-42,Height-42,42,42,0,90);path.AddArc(0,Height-42,42,42,90,90);path.CloseFigure();
-   Region old=Region;Region=new Region(path);if(old!=null)old.Dispose();
+   Region old=Region;Region=new Region(path);if(old!=null)old.Dispose();foreach(var a in extras)a.Align();
   }Invalidate();
  }
  long batteryDue;string battery="PC";string Header(){if(uptime.ElapsedMilliseconds>=batteryDue){batteryDue=uptime.ElapsedMilliseconds+15000;
@@ -621,7 +678,7 @@ partial class Island:Form,IMessageFilter {
   if(DateTime.UtcNow<lightUntil&&lightUntil>showUntil)return brightFailed?"Light unavailable":"Brightness   "+bright+"%"; if(DateTime.UtcNow<showUntil)return volume==-1?"Sound muted":"Volume   "+volume+"%";
   if(banner)return "New notification";
   string time=DateTime.Now.ToString(pref[3]==0?"HH:mm":"h:mm tt");
-  if(countdown!="")return time+"   "+countdown;
+  
   return time+(pref[4]==0&&battery!="PC"?"     "+battery:"");
  }
 
@@ -655,9 +712,18 @@ partial class Island:Form,IMessageFilter {
   using(Font bold=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel))
   using(Font small=new Font("Segoe UI",12,GraphicsUnit.Pixel))
   using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
-   if(ShowWifi)Wifi(g);g.DrawString(settings&&!banner&&DateTime.UtcNow>=lightUntil?"Personalize":status,bold,Brushes.White,ShowWifi?43:19,11);
+    if(ShowWifi)Wifi(g);
+ if(ShowWifi&&countdown!=""){
+ string clockText=DateTime.Now.ToString(pref[3]==0?"HH:mm":"h:mm tt");
+ g.DrawString(clockText,bold,Brushes.White,43,11);
+ int left=46+(int)g.MeasureString(clockText,bold).Width;
+ int right=Width-92;
+ if(pref[4]==0&&battery!="PC"){right-=(int)g.MeasureString(battery,bold).Width;g.DrawString(battery,bold,Brushes.White,right,11);}
+ if(right-left>34)using(var single=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter,FormatFlags=StringFormatFlags.NoWrap})
+ g.DrawString(countdown,bold,accent,new Rectangle(left,0,right-left,42),single);
+ }else g.DrawString(settings&&!banner&&DateTime.UtcNow>=lightUntil?"Personalize":status,bold,Brushes.White,ShowWifi?43:19,11);
    g.DrawString(expanded?"Collapse  −":"Open  +",small,accent,Width-86,13);
-   if(Width<400)return;
+   if(Width<400||Height<=42)return;
    for(int i=offset;i<9;i++){
     int x=13+i%3*128,y=43+(i-offset)/3*39;
     bool primary=i==(settings?8:offset+1);
@@ -667,7 +733,7 @@ partial class Island:Form,IMessageFilter {
     }
     g.DrawString(buttons[i],settings?small:Font,primary?Brushes.Black:i==8?Brushes.LightSalmon:i==9||i==7?accent:Brushes.White,new Rectangle(x,y,123,34),fmt);
    }
-   if(settings)g.DrawString("Hide Windows taskbar   ·   "+(stopTray==null?"Off":"On")+"   ·   This session",small,accent,new Rectangle(4,326,398,34),fmt);if(settings)g.DrawString("Blackhole Dock: "+(dock!=null&&dock.Visible?"On":"Off")+"   ·   Click to switch",small,accent,new Rectangle(4,290,398,34),fmt);if(settings)g.DrawString(privateMode?"Notification text: hidden   ·   Click to show":"Notification text: visible   ·   Click to hide",small,accent,new Rectangle(4,197,398,34),fmt);
+   if(settings)g.DrawString("Hide taskbars on all screens   ·   "+(stopTray==null?"Off":"On")+"   ·   This session",small,accent,new Rectangle(4,326,398,34),fmt);if(settings)g.DrawString("Blackhole Dock: "+(dock!=null&&dock.Visible?"On":"Off")+"   ·   Click to switch",small,accent,new Rectangle(4,290,398,34),fmt);if(settings)g.DrawString(privateMode?"Notification text: hidden   ·   Click to show":"Notification text: visible   ·   Click to hide",small,accent,new Rectangle(4,197,398,34),fmt);
    if(settings){
     g.DrawString("Brightness: "+(brightMode?(brightFailed?"Unavailable":"Island"):"Windows")+"   ·   Click to switch",small,accent,new Rectangle(4,231,398,28),fmt);
     g.DrawString(brightMode?(brightKeys?"Shift + scroll   or   Ctrl + Alt + PgUp / PgDn":"Shift + scroll over the island"):"Use your regular Windows controls",small,Brushes.LightGray,new Rectangle(4,259,398,27),fmt);
@@ -830,13 +896,58 @@ class BrowserTabs{
 
 
 partial class Island {
+ 
+ class Extra:Form{
+ public Island host;public DockBar bar;public Screen screen;
+ protected override bool ShowWithoutActivation{get{return true;}}
+ public Extra(Island h,Screen s){
+ host=h;screen=s;ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
+ BackColor=h.BackColor;Cursor=Cursors.Hand;DoubleBuffered=true;Text="Blackhole Island "+s.DeviceName;
+ MouseMove+=delegate(object a,MouseEventArgs e){h.OnMouseMove(e);};
+ MouseLeave+=delegate{h.OnMouseLeave(EventArgs.Empty);};
+ MouseWheel+=delegate(object a,MouseEventArgs e){h.OnMouseWheel(e);};
+ MouseDown+=delegate(object a,MouseEventArgs e){h.OnMouseDown(e);};
+ MouseClick+=delegate(object a,MouseEventArgs e){h.OnMouseClick(e);};
+ }
+ protected override void OnPaint(PaintEventArgs e){host.OnPaint(e);}
+ public void Align(){
+ var r=screen.WorkingArea;var h=host;
+ Bounds=new Rectangle(h.pref[1]==1?r.Left+12:h.pref[1]==2?r.Right-h.Width-12:r.Left+(r.Width-h.Width)/2,r.Top+10,h.Width,h.Height);
+ TopMost=h.TopMost;Opacity=h.Opacity;Region=h.Region==null?null:h.Region.Clone();
+ }
+ protected override void Dispose(bool disposing){if(disposing&&bar!=null)bar.Dispose();base.Dispose(disposing);}
+ }
+ List<Extra> extras=new List<Extra>();
+ long screenDue;string topology="";
+ void CheckDisplays(){
+ var screens=Screen.AllScreens;string key="";
+ foreach(var s in screens)key+=s.DeviceName+s.WorkingArea.ToString()+s.Primary;
+ if(key==topology)return;
+ topology=key;foreach(var e in extras)e.Dispose();extras.Clear();LayoutPill();
+ foreach(var s in screens)if(!s.Primary){var e=new Extra(this,s);extras.Add(e);e.Align();e.Show();}
+ SyncBars();
+ }
+ void SyncBars(){
+ foreach(var e in extras){
+ if(dock==null||!dock.Visible){if(e.bar!=null)e.bar.Hide();continue;}
+ if(e.bar==null)e.bar=new DockBar(this,false,e.screen);
+ if(!e.bar.Visible){e.bar.Show();e.bar.CopyLayout(dock);}
+ }}
+ void Share(DockBar source){
+ if(dock==null||!dock.Visible)return;
+ if(source!=dock)dock.CopyLayout(source);
+ foreach(var e in extras)if(e.bar!=null&&e.bar!=source)e.bar.CopyLayout(source);
+ }
+ protected override void OnInvalidated(InvalidateEventArgs e){
+ base.OnInvalidated(e);if(extras!=null)foreach(var a in extras)if(!a.IsDisposed)a.Invalidate();
+ }
  DockBar dock;
  string DockFile{get{return Path.Combine(Path.GetDirectoryName(file),"dock.txt");}}
  void OpenDock(){
   if(dock==null||dock.IsDisposed)dock=new DockBar(this);
-  dock.Show();dock.UpdateBar();Invalidate();
+  dock.Show();SyncBars();dock.UpdateBar();Invalidate();
  }
- void ToggleDock(){if(dock!=null&&dock.Visible){RestoreTray();dock.Hide();dock.SavePins();Invalidate();}else{OpenDock();dock.SavePins();}}
+ void ToggleDock(){if(dock!=null&&dock.Visible){RestoreTray();dock.Hide();SyncBars();dock.SavePins();Invalidate();}else{OpenDock();dock.SavePins();}}
  void RestoreDock(){try{dock=new DockBar(this);if(!dock.disabled)OpenDock();}catch{if(dock!=null)dock.Dispose();dock=null;}}
  public static void DockPreview(){
  using(var host=new Island(true))using(var bar=new DockBar(host,true)){
@@ -878,8 +989,8 @@ partial class Island {
  try{using(var title=new Font("Segoe UI",19,FontStyle.Bold,GraphicsUnit.Pixel))
  using(var small=new Font("Segoe UI",13,GraphicsUnit.Pixel))
  using(var f=new Form{Text="Internet",ShowInTaskbar=false,TopMost=true,FormBorderStyle=FormBorderStyle.None,StartPosition=FormStartPosition.Manual,ClientSize=new Size(364,450),BackColor=owner.BackColor,ForeColor=Color.White,Font=owner.Font,KeyPreview=true}){
- var area=Screen.FromControl(owner).WorkingArea;
- f.Location=new Point(Math.Max(area.Left,Math.Min(area.Right-f.Width,owner.Left+owner.Width/2-f.Width/2)),Math.Max(area.Top,Math.Min(area.Bottom-f.Height,owner.Bottom+6)));
+ var area=Screen.FromPoint(Cursor.Position).WorkingArea;var anchor=area.Contains(owner.Location)?owner.Bounds:new Rectangle(area.Left+(area.Width-owner.Width)/2,area.Top+10,owner.Width,owner.Height);
+ f.Location=new Point(Math.Max(area.Left,Math.Min(area.Right-f.Width,anchor.Left+anchor.Width/2-f.Width/2)),Math.Max(area.Top,Math.Min(area.Bottom-f.Height,anchor.Bottom+6)));
  using(var path=Round(0,0,f.Width,f.Height,25))f.Region=new Region(path);
  f.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.KeyCode==Keys.Escape)f.Close();};
  Func<string,int,int,int,int,Button> button=(text,x,y,w,h)=>{
@@ -1139,7 +1250,7 @@ partial class Island {
  struct NativeRect{public int x,y,right,bottom;}
  protected override CreateParams CreateParams{get{var cp=base.CreateParams;cp.ExStyle|=0x80000|0x80|0x08000000;return cp;}}
  protected override bool ShowWithoutActivation{get{return true;}}
- public DockBar(Island parent,bool demo=false){
+ Screen display;public void CopyLayout(DockBar a){if(IsDisposed)return;preferred=a.preferred;smart=a.smart;follow=a.follow;ImportWindows=a.ImportWindows;showRecent=a.showRecent;signature=a.signature;manual=a.manual;pins=a.pins;recent=a.recent;windows=a.windows;apps=a.apps;running=a.running;UpdateBar(false);} public DockBar(Island parent,bool demo=false,Screen screen=null){display=screen;
  owner=parent;Text="Blackhole Dock";ShowInTaskbar=false;StartPosition=FormStartPosition.Manual;
  FormBorderStyle=FormBorderStyle.None;TopMost=true;Cursor=Cursors.Hand;
  apps=Catalog();
@@ -1153,7 +1264,7 @@ partial class Island {
  if(c!=null&&!pins.Exists(a=>a.id==c.id))pins.Add(c);
  }}}
  demoMode=demo;manual=pins;if(!demo){if((follow||ImportWindows)&&!SyncPins())signature=null;LoadRecent();}animation.Interval=16;animation.Tick+=delegate{Step();};
- monitor.Interval=300;monitor.Tick+=delegate{if(Visible){if(!resizing&&!menuOpen&&pressed<0&&showRecent)Track();if(!resizing&&(follow||ImportWindows)&&!menuOpen&&pressed<0&&++ticks>=6){ticks=0;SyncPins();}Place();}};
+ monitor.Interval=300;monitor.Tick+=delegate{if(Visible){if(display==null&&++poll>=4){poll=0;RefreshRunning();}if(paintAccent!=owner.pref[0]){paintAccent=owner.pref[0];if(tucked)HideLayer();else Render();}if(display==null&&!resizing&&!menuOpen&&pressed<0&&showRecent)Track();if(display==null&&!resizing&&(follow||ImportWindows)&&!menuOpen&&pressed<0&&++ticks>=6){ticks=0;SyncPins();}Place();}};
  VisibleChanged+=delegate{monitor.Enabled=Visible;if(!Visible){animation.Stop();FreeFrame();}};
  }
  static Choice Web(string site){
@@ -1166,7 +1277,7 @@ partial class Island {
  foreach(string name in new[]{"File Explorer","Microsoft Edge","ChatGPT","Outlook","web.whatsapp.com","www.youtube.com","www.instagram.com","www.netflix.com","Notepad","Microsoft Store","Settings"}){
  var c=apps.Find(a=>a.name==name);if(c==null&&name.Contains("."))c=Web(name);if(c!=null)pins.Add(c);
  }}
- public void SavePins(){
+ public void SavePins(){owner.Share(this);
  try{Directory.CreateDirectory(Path.GetDirectoryName(owner.DockFile));var lines=new List<string>{"dock1 "+(Visible?"shown":"hidden")+(smart?" smart":" always")};
  lines[0]+=" size="+preferred;if(!showRecent)lines[0]+=" norecent";if(follow)lines[0]+=" follow";if(!ImportWindows)lines[0]+=" noimport";foreach(var a in manual)if(!(a.item is byte[]))lines.Add(a.id);
  File.WriteAllLines(owner.DockFile,lines);}catch(Exception e){MessageBox.Show(e.Message);}
@@ -1298,7 +1409,7 @@ Bitmap Art(string name){Bitmap icon;if(!art.TryGetValue(name,out icon)){icon=Ico
  if(i==pins.Count+1){Divider(g,x,y);x+=18;}
  float size=pitch*(.9f+.44f*z[i]),left=x+pitch*.05f;
  float top=Height-16-size-9*z[i]-(i==bouncing?(float)(13*Math.Sin(bounce*Math.PI)):0);
- if(!dragging||i!=pressed)g.DrawImage(DockImage(At(i)),left,top,size,size);
+ if(!dragging||i!=pressed)g.DrawImage(DockImage(At(i)),left,top,size,size);if((!dragging||i!=pressed)&&running.Contains(At(i).id)){float len=Math.Max(10,pitch*.28f);using(var mark=Round(left+(size-len)/2,Height-13,len,3,1.5f))using(var ink=new SolidBrush(Selected))g.FillPath(ink,mark);}
  slots.Add(new RectangleF(x,top,size+.1f*pitch,Height-top-9));x+=size+.1f*pitch;
  }
  if(recent.Count==0){Divider(g,x,y);x+=18;}if(dragging&&!outside&&drop>=0&&drop<=pins.Count){var r=slots[drop];g.FillRectangle(Brushes.Aquamarine,r.Right+2,y+12,3,pitch-10);}if(over>0&&over<Count){
@@ -1324,12 +1435,51 @@ Bitmap Art(string name){Bitmap icon;if(!art.TryGetValue(name,out icon)){icon=Ico
  pic.Save("outputs/DockPreview.png",System.Drawing.Imaging.ImageFormat.Png);
  File.WriteAllText("work/docktest.txt","Pins: "+pins.Count+" / icons: "+art.Count+" / installed apps: "+apps.Count);
  }}
+ 
+ delegate bool EachWindow(IntPtr h,IntPtr data);
+ [DllImport("user32.dll")]static extern bool EnumWindows(EachWindow fn,IntPtr data);
+ [DllImport("user32.dll")]static extern int GetWindowLong(IntPtr h,int index);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,System.Text.StringBuilder s,int n);
+ [DllImport("kernel32.dll")]static extern IntPtr OpenProcess(uint access,bool inherit,int pid);
+ [DllImport("kernel32.dll")]static extern bool CloseHandle(IntPtr h);
+ [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]static extern bool QueryFullProcessImageName(IntPtr h,uint flags,System.Text.StringBuilder path,ref int size);
+ HashSet<string> running=new HashSet<string>();
+ int poll,paintAccent=-1;
+ Color Selected{get{return owner.accents[owner.pref[0]];}}
+ void RefreshRunning(){
+ var found=new HashSet<string>();
+ var buf=new System.Text.StringBuilder(1024);
+ EnumWindows(delegate(IntPtr h,IntPtr data){
+ try{
+ if(!IsWindowVisible(h)||h==GetShellWindow()||(GetWindowLong(h,-20)&128)!=0)return true;
+ buf.Clear();if(GetWindowText(h,buf,1024)==0)return true;string title=buf.ToString();
+ int pid;GetWindowThreadProcessId(h,out pid);
+ IntPtr proc=OpenProcess(0x1000,false,pid);if(proc==IntPtr.Zero)return true;
+ string path="",app="";
+ try{int length=1024;buf.Clear();if(QueryFullProcessImageName(proc,0,buf,ref length))path=buf.ToString();
+ uint n=1024;buf.Clear();if(GetApplicationUserModelId(proc,ref n,buf)==0)app=buf.ToString();}
+ finally{CloseHandle(proc);}
+ string exe=Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+ if(exe=="explorer"){buf.Clear();GetClassName(h,buf,1024);if(buf.ToString()!="CabinetWClass")return true;exe="file explorer";}
+ if(exe=="msedge")exe="edge";if(exe=="code")exe="visual studio code";
+ if(exe=="winword")exe="word";if(exe=="powerpnt")exe="powerpoint";if(exe=="olk")exe="outlook";
+ Choice match;targets.TryGetValue(path,out match);
+ for(int i=1;i<Count;i++){
+ var c=At(i);string key=KeyName(c.name);
+ if(Same(c.id,app)||Same(c.alias,app)||Same(path,c.id)||Same(exe,key)||(match!=null&&Same(match.id,c.id))||
+ ((exe=="applicationframehost"||exe=="edge"||exe=="chrome"||exe=="firefox")&&(Same(title,c.name)||title.StartsWith(c.name+" - ",StringComparison.OrdinalIgnoreCase)||title.EndsWith(" - "+c.name,StringComparison.OrdinalIgnoreCase)))||
+ (windows.ContainsKey(c.id)&&windows[c.id]==h))found.Add(c.id);
+ }
+ }catch{}return true;},IntPtr.Zero);
+ if(!found.SetEquals(running)){running=found;RefreshMarks();foreach(var a in owner.extras)if(a.bar!=null){a.bar.running=running;a.bar.RefreshMarks();}}
+ }
+ void RefreshMarks(){if(Visible&&!tucked)Render();}
  void Place(){
- var bounds=Screen.PrimaryScreen.WorkingArea;
+ var bounds=(display??Screen.PrimaryScreen).WorkingArea;
  pitch=Math.Max(30,Math.Min(preferred,(bounds.Width-252)/Math.Max(1,Count-1)));
  var sz=new Size(Math.Max(1,Count-1)*pitch+252,210);
  IntPtr active=GetForegroundWindow();NativeRect rect;
- bool maximized=active!=Handle&&active!=owner.Handle&&IsZoomed(active)&&GetWindowRect(active,out rect)&&rect.x<=bounds.Left&&rect.right>=bounds.Right;
+ bool maximized=active!=Handle&&active!=owner.Handle&&GetWindowRect(active,out rect)&&rect.x<=bounds.Left&&rect.right>=bounds.Right&&(IsZoomed(active)||(rect.y<=bounds.Top&&rect.bottom>=bounds.Bottom&&active!=GetShellWindow()));
  Point cur=Cursor.Position;
  bool near=Math.Abs(cur.X-(bounds.Left+bounds.Width/2))<sz.Width/2&&cur.Y>=bounds.Bottom-(Top>=bounds.Bottom-12?12:pitch+88)&&cur.Y<=bounds.Bottom+2;
  bool shrink=smart&&maximized&&!near&&!menuOpen&&!dragging&&!resizing;
@@ -1340,7 +1490,7 @@ Bitmap Art(string name){Bitmap icon;if(!art.TryGetValue(name,out icon)){icon=Ico
  }
  bool tucked;
  void HideLayer(){FreeFrame();tucked=true;animation.Stop();over=-1;Array.Clear(z,0,z.Length);
- using(var b=new Bitmap(Width,Height))using(var g=Graphics.FromImage(b)){g.FillRectangle(Brushes.MediumTurquoise,Width/2-24,1,48,3);Present(b);}}
+ using(var b=new Bitmap(Width,Height))using(var g=Graphics.FromImage(b)){using(var tint=new SolidBrush(Selected))g.FillRectangle(tint,Width/2-24,1,48,3);Present(b);}}
  void Present(Bitmap b){PresentOn(this,b);} static void PresentOn(Form target,Bitmap b){
  IntPtr dc=CreateCompatibleDC(IntPtr.Zero),bitmap=b.GetHbitmap(Color.FromArgb(0)),old=SelectObject(dc,bitmap);
  try{Point p=target.Location,o=Point.Empty;Size size=b.Size;var blend=new Blend{alpha=255,format=1};
@@ -1348,7 +1498,7 @@ Bitmap Art(string name){Bitmap icon;if(!art.TryGetValue(name,out icon)){icon=Ico
  finally{SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);}
  }
  Bitmap frameBuffer;void FreeFrame(){if(frameBuffer!=null){frameBuffer.Dispose();frameBuffer=null;}}void Render(){if(!Visible)return;tucked=false;if(frameBuffer!=null&&frameBuffer.Size!=Size)FreeFrame();frameBuffer=DrawBar(frameBuffer);Present(frameBuffer);if(!animation.Enabled)FreeFrame();}
- public void UpdateBar(){TrimRecent();if(art.Count>Count+6){var keep=new HashSet<string>();for(int i=1;i<Count;i++)keep.Add("app:"+At(i).id);foreach(var k in new List<string>(art.Keys))if(!keep.Contains(k)){art[k].Dispose();art.Remove(k);}}if(z.Length<Count)Array.Resize(ref z,Count+4);over=pressed=bouncing=-1;Array.Clear(z,0,z.Length);Place();if(!tucked)Render();}
+ public void UpdateBar(bool share=true){TrimRecent();if(share)owner.Share(this);if(art.Count>Count+6){var keep=new HashSet<string>();for(int i=1;i<Count;i++)keep.Add("app:"+At(i).id);foreach(var k in new List<string>(art.Keys))if(!keep.Contains(k)){art[k].Dispose();art.Remove(k);}}if(z.Length<Count)Array.Resize(ref z,Count+4);over=pressed=bouncing=-1;Array.Clear(z,0,z.Length);Place();if(!tucked)Render();}
  void Step(){
  if(tucked||!Visible){animation.Stop();return;}
  bool moving=false;
@@ -1416,6 +1566,11 @@ Bitmap Art(string name){Bitmap icon;if(!art.TryGetValue(name,out icon)){icon=Ico
  protected override void Dispose(bool disposing){if(disposing){FreeFrame();EndFloat();monitor.Dispose();animation.Dispose();foreach(var img in art.Values)img.Dispose();art.Clear();}base.Dispose(disposing);}
  }
 }
+
+
+
+
+
 
 
 

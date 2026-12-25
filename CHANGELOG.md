@@ -1,8 +1,34 @@
 # Blackhole Island changelog
 
-[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.31.msix)
+[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.36.msix)
 
-[Linear changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1031-d91d1c68d4c0)
+[Linear changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1036-d91d1c68d4c0)
+
+## 1.0.36 — See which apps are open
+
+A short line under a dock icon means the app has an open window, even if it's minimized. Close the last window and the line disappears. The line and the small dock reveal bar at the bottom of a full-screen or maximized app use the Island accent you choose in Settings. Window matching can miss some apps and browser shortcuts.
+
+## 1.0.35 — Windows Clock in the Island
+
+Start a timer in Windows Clock. The Island widens to show the activity between the time and battery, then shrinks when the activity ends. It can display several visible timers and mark paused ones. Stopwatch and Focus detection are experimental. The Island reads controls exposed by Windows Clock, so switching Clock views or using a different language can affect detection.
+
+## 1.0.34 — Hide taskbars on all screens
+
+Open Island Settings with the dock visible and enable **Hide taskbars on all screens**. This also covers secondary monitors. Turn it off, hide the dock or exit the Island to restore the taskbars. The switch resets at the next launch.
+
+## 1.0.33 — Mixed display scaling
+
+Fixed a positioning issue that could put the second dock below the visible desktop when monitors used different scaling. The Island and dock were checked on two displays.
+
+## 1.0.32 — One Island and dock per display
+
+One running app now shows the Island and dock on each connected screen. Both displays share pins, recent apps and preferences. You can use the controls from either screen. The layout adjusts when displays connect or disconnect.
+
+### Optional launch at sign-in
+
+Windows handles startup separately. Press **Win + R**, enter `shell:AppsFolder`, and locate **Blackhole Island Preview**. Open `shell:startup` the same way, then drag the app into that folder to create a shortcut. Remove the shortcut to stop automatic launch. Installing this preview leaves startup optional.
+
+**More to come.** The custom icon set is still in progress.
 
 ## 1.0.31 — Keep the Windows taskbar out of the way
 
@@ -104,5 +130,6 @@ Moved to unsigned MSIX packaging for the permission-based notification listener.
 - Added rounded controls, colors, position, opacity, time format, battery and always-on-top preferences.
 - Limited playback controls to identified active videos.
 - Replaced the built-in timer with experimental Windows Clock detection, volume indicators and Windows notifications.
+
 
 
