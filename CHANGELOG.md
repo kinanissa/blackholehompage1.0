@@ -1,6 +1,13 @@
 ﻿# Blackhole Island changelog
 
-[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.20.msix)
+[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.21.msix)
+
+## 1.0.21 — Screen brightness controls
+
+* The island shows the brightness percentage when a supported built-in display changes.
+* Hold **Shift** and scroll over the island, or press **Ctrl + Alt + Page Up** or **Page Down** to adjust brightness in five-point steps.
+* Choose **Settings > Brightness** to switch between Island and Windows. The app remembers this choice separately from volume keys.
+* Tested a change from 100% to 95% and back to 100% on one laptop. Display support varies. Hardware Fn keys may still show the Windows popup.
 
 ## 1.0.20 — Volume keys remember your choice
 

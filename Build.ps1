@@ -3,13 +3,13 @@ Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force work,outputs | Out-Null
 $f='C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
 $m='C:\Windows\System32\WinMetadata'
-& "$f\csc.exe" /nologo /platform:anycpu32bitpreferred /r:"$m\Windows.ApplicationModel.winmd" /r:"$m\Windows.UI.winmd" /r:"$f\System.Collections.dll" /r:"$f\System.ObjectModel.dll" /r:"$f\WPF\UIAutomationClient.dll" /r:"$f\WPF\UIAutomationTypes.dll" /r:"$f\WPF\WindowsBase.dll" /r:"$f\System.Threading.Tasks.dll" /r:"$f\System.Runtime.dll" /target:winexe /optimize+ /r:"$f\System.Runtime.WindowsRuntime.dll" /r:"$f\System.Runtime.InteropServices.WindowsRuntime.dll" /r:"$m\Windows.Media.winmd" /r:"$m\Windows.Foundation.winmd" /out:work\Island.exe Island.cs
+& "$f\csc.exe" /nologo /r:"$f\System.Management.dll" /platform:anycpu32bitpreferred /r:"$m\Windows.ApplicationModel.winmd" /r:"$m\Windows.UI.winmd" /r:"$f\System.Collections.dll" /r:"$f\System.ObjectModel.dll" /r:"$f\WPF\UIAutomationClient.dll" /r:"$f\WPF\UIAutomationTypes.dll" /r:"$f\WPF\WindowsBase.dll" /r:"$f\System.Threading.Tasks.dll" /r:"$f\System.Runtime.dll" /target:winexe /optimize+ /r:"$f\System.Runtime.WindowsRuntime.dll" /r:"$f\System.Runtime.InteropServices.WindowsRuntime.dll" /r:"$m\Windows.Media.winmd" /r:"$m\Windows.Foundation.winmd" /out:work\Island.exe Island.cs
 if($LASTEXITCODE -ne 0){exit 1}
 
 $ErrorActionPreference='Stop'
 @'
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" IgnorableNamespaces="uap rescap uap3">
-<Identity Name="BlackholeHompage.IslandPreview" ProcessorArchitecture="neutral" Publisher="CN=BlackholeHompage, OID.2.25.311729368913984317654407730594956997722=1" Version="1.0.20.0"/>
+<Identity Name="BlackholeHompage.IslandPreview" ProcessorArchitecture="neutral" Publisher="CN=BlackholeHompage, OID.2.25.311729368913984317654407730594956997722=1" Version="1.0.21.0"/>
 <Properties><DisplayName>Blackhole Island Preview</DisplayName><PublisherDisplayName>BlackholeHompage</PublisherDisplayName><Logo>Store.png</Logo></Properties>
 <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
 <Resources><Resource Language="en-us"/></Resources>
@@ -34,7 +34,7 @@ static IStream Open(string path,bool write=false){IStream file;SHCreateStreamOnF
 [DllImport("urlmon.dll",CharSet=CharSet.Unicode,PreserveSig=false)]static extern void CreateUri(string uri,int flags,IntPtr reserved,out IntPtr result);
 static void Main(){
 try{
-Factory f=(Factory)new Appx();Writer w;Options opts=new Options();var dest=Open("outputs/BlackholeIsland-1.0.20.msix",true);CreateUri("http://www.w3.org/2001/04/xmlenc#sha256",0,IntPtr.Zero,out opts.uri);f.CreatePackageWriter(dest,ref opts,out w);
+Factory f=(Factory)new Appx();Writer w;Options opts=new Options();var dest=Open("outputs/BlackholeIsland-1.0.21.msix",true);CreateUri("http://www.w3.org/2001/04/xmlenc#sha256",0,IntPtr.Zero,out opts.uri);f.CreatePackageWriter(dest,ref opts,out w);
 foreach(string name in new[]{"Island.exe","Small.png","Store.png","Large.png"}){
 if(name.EndsWith("png")){
 int n=name=="Small.png"?44:name=="Store.png"?50:150;

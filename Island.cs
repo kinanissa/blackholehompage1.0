@@ -1,3 +1,4 @@
+using System.Management;
 using System.Collections.Generic;
 using Windows.UI.Notifications.Management;
 using Windows.UI.Notifications;
@@ -395,6 +396,87 @@ class Island:Form,IMessageFilter {
  [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mods,uint key);
  [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr hwnd,int id);
  void KeysOff(){if(!keys)return;keys=false;for(int k=173;k<=175;k++)UnregisterHotKey(IntPtr.Zero,k);Application.RemoveMessageFilter(this);}
+ bool brightMode=true,brightBusy,brightKeys,brightFailed;
+ int bright=-1,pendingLight;
+ long lightDue;
+ DateTime lightUntil;
+ ManagementEventWatcher lightWatcher;
+ string LightPath{get{return Path.Combine(Path.GetDirectoryName(file),"brightness-mode.txt");}}
+ static int ReadLight(){
+ using(var q=new ManagementObjectSearcher(@"root\WMI","SELECT CurrentBrightness FROM WmiMonitorBrightness WHERE Active=TRUE"))
+ using(var rows=q.Get())foreach(ManagementObject row in rows)using(row)return Convert.ToInt32(row["CurrentBrightness"]);
+ return -1;
+ }
+ static int ChangeLight(int delta){
+ int current=ReadLight();if(current<0||delta==0)return current;
+ int target=Math.Max(0,Math.Min(100,current+delta));if(current==target)return current;
+ using(var q=new ManagementObjectSearcher(@"root\WMI","SELECT * FROM WmiMonitorBrightnessMethods WHERE Active=TRUE"))
+ using(var rows=q.Get())foreach(ManagementObject row in rows)using(row){
+ object result=row.InvokeMethod("WmiSetBrightness",new object[]{(uint)0,(byte)target});
+ if(Convert.ToUInt32(result)!=0)return -1;
+ return target;
+ }
+ return -1;
+ }
+ void LightValue(int value,bool manual){
+ if(!brightMode||IsDisposed)return;
+ if(manual||(bright>=0&&value>=0&&value!=bright)){
+ lightUntil=DateTime.UtcNow.AddSeconds(2);showUntil=DateTime.MinValue;
+ }
+ bright=value;brightFailed=value<0;status=Header();Invalidate();
+ }
+ async void UpdateLight(int step){
+ if(!brightMode||IsDisposed)return;
+ pendingLight=Math.Max(-100,Math.Min(100,pendingLight+step));
+ if(brightBusy)return;
+ brightBusy=true;
+ try{
+ do{
+ int delta=pendingLight;pendingLight=0;
+ int val=await System.Threading.Tasks.Task.Run(()=>ChangeLight(delta));
+ LightValue(val,delta!=0);
+ }while(pendingLight!=0&&brightMode&&!IsDisposed);
+ }catch{LightValue(-1,step!=0);}
+ finally{brightBusy=false;}
+ }
+ void StopLight(){
+ if(brightKeys){UnregisterHotKey(Handle,721);UnregisterHotKey(Handle,722);brightKeys=false;}
+ if(lightWatcher!=null){try{lightWatcher.Stop();lightWatcher.Dispose();}catch{}lightWatcher=null;}
+ lightUntil=DateTime.MinValue;pendingLight=0;bright=-1;
+ }
+ void StartLight(){
+ if(!brightMode)return;
+ if(RegisterHotKey(Handle,721,3,0x21)){
+ brightKeys=RegisterHotKey(Handle,722,3,0x22);
+ if(!brightKeys)UnregisterHotKey(Handle,721);
+ }
+ try{
+ lightWatcher=new ManagementEventWatcher(@"root\WMI","SELECT * FROM WmiMonitorBrightnessEvent");
+ lightWatcher.EventArrived+=delegate(object sender,EventArrivedEventArgs args){
+ try{int v=Convert.ToInt32(args.NewEvent["Brightness"]);BeginInvoke((Action)(()=>LightValue(v,false)));}catch{}
+ };
+ lightWatcher.Start();
+ }catch{if(lightWatcher!=null)lightWatcher.Dispose();lightWatcher=null;}
+ lightDue=0;Invalidate();
+ }
+ void RestoreLight(){
+ try{brightMode=!File.Exists(LightPath)||File.ReadAllText(LightPath).Trim()!="Windows";}catch{brightMode=true;}
+ StartLight();
+ }
+ void SwitchLight(){
+ brightMode=!brightMode;
+ if(brightMode)StartLight();else StopLight();
+ try{Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllText(LightPath,brightMode?"Island":"Windows");}
+ catch(Exception ex){MessageBox.Show("Could not save brightness mode. "+ex.Message);}
+ status=Header();Invalidate();
+ }
+ protected override void WndProc(ref Message m){
+ if(m.Msg==0x312&&brightKeys&&(m.WParam.ToInt32()==721||m.WParam.ToInt32()==722)){
+ UpdateLight(m.WParam.ToInt32()==721?5:-5);return;
+ }
+ base.WndProc(ref m);
+ }
+
  string VolumePath { get { return Path.Combine(Path.GetDirectoryName(file),"volume-keys.txt"); } }
  bool preferIsland;
  void RestoreKeys(){
@@ -418,7 +500,7 @@ class Island:Form,IMessageFilter {
   catch(Exception ex){MessageBox.Show("Could not save volume key preference. "+ex.Message);}
   Invalidate();
  }
- protected override void OnFormClosed(FormClosedEventArgs e){KeysOff();base.OnFormClosed(e);}
+ protected override void OnFormClosed(FormClosedEventArgs e){StopLight();KeysOff();base.OnFormClosed(e);}
  public bool PreFilterMessage(ref Message m){
  if(m.Msg!=0x312||!keys)return false;
  int k=m.WParam.ToInt32();if(k<173||k>175)return false;
@@ -428,7 +510,7 @@ class Island:Form,IMessageFilter {
  if(!system.Adjust(k)){KeysOff();Horizon.Key((byte)k);Invalidate();return;}
  ReadVolume();showUntil=DateTime.UtcNow.AddSeconds(2);status=Header();Invalidate();
  }
- protected override void OnMouseWheel(MouseEventArgs e){Adjust(e.Delta>0?175:174);}
+ protected override void OnMouseWheel(MouseEventArgs e){if((ModifierKeys&Keys.Shift)!=0){if(brightMode)UpdateLight(e.Delta>0?5:-5);return;}Adjust(e.Delta>0?175:174);}
  
  Activity system=new Activity();
  int volume=-2;
@@ -451,14 +533,14 @@ class Island:Form,IMessageFilter {
   Text="Blackhole Island";StartPosition=FormStartPosition.Manual;
   Font=new Font("Segoe UI",15,GraphicsUnit.Pixel);ForeColor=Color.White;Cursor=Cursors.Hand;
   Size=new Size(260,42);LayoutPill();
-  if(!preview)Shown+=delegate{RestoreKeys();try{var saved=File.ReadAllLines(file);privateMode=saved.Length>7&&saved[7]=="private";enabled=saved.Length>6&&saved[6]=="on"&&UserNotificationListener.Current.GetAccessStatus()==UserNotificationListenerAccessStatus.Allowed;}catch{};};
+  if(!preview)Shown+=delegate{RestoreKeys();RestoreLight();try{var saved=File.ReadAllLines(file);privateMode=saved.Length>7&&saved[7]=="private";enabled=saved.Length>6&&saved[6]=="on"&&UserNotificationListener.Current.GetAccessStatus()==UserNotificationListenerAccessStatus.Allowed;}catch{};};
   tick.Interval=120;tick.Tick+=delegate{
    long now=uptime.ElapsedMilliseconds;
-   if(now>=volDue){volDue=now+110;ReadVolume();}
+   if(brightMode&&now>=lightDue){lightDue=now+(brightFailed?30000:lightWatcher==null?700:20000);UpdateLight(0);} if(now>=volDue){volDue=now+110;ReadVolume();}
    if(now>=clockDue){clockDue=now+(countdown==""?4500:950);ReadClock();}
    if(now>=bannerDue){bannerDue=now+900;ReadBanner();}
    if(now>=videoDue){videoDue=now+(video?550:1200);CheckVideo();}
-   int target=banner&&!privateMode?108:expanded?(settings?244:video?171:93):42;
+   int target=banner&&!privateMode?108:expanded?(settings?302:video?171:93):42;
    if(Height!=target){int delta=target-Height;Height+=Math.Sign(delta)*Math.Min(Math.Abs(delta),Math.Abs(delta)/4+2);Width=260+Math.Min(146,(Height-42)*3);LayoutPill();}
    tick.Interval=Height==target?120:24;
    string next=Header();
@@ -491,7 +573,7 @@ class Island:Form,IMessageFilter {
   PowerStatus power=SystemInformation.PowerStatus;
   float b=power.BatteryLifePercent;
   string battery=(power.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery)!=0 || b>1 || b<0?"PC":Math.Round(100*b)+"%";
-  if(DateTime.UtcNow<showUntil)return volume==-1?"Sound muted":"Volume   "+volume+"%";
+  if(DateTime.UtcNow<lightUntil&&lightUntil>showUntil)return brightFailed?"Light unavailable":"Brightness   "+bright+"%"; if(DateTime.UtcNow<showUntil)return volume==-1?"Sound muted":"Volume   "+volume+"%";
   if(banner)return "New notification";
   string time=DateTime.Now.ToString(pref[3]==0?"HH:mm":"h:mm tt");
   if(countdown!="")return time+"   "+countdown;
@@ -528,7 +610,7 @@ class Island:Form,IMessageFilter {
   using(Font bold=new Font("Segoe UI",15,FontStyle.Bold,GraphicsUnit.Pixel))
   using(Font small=new Font("Segoe UI",12,GraphicsUnit.Pixel))
   using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
-   g.DrawString(settings&&!banner?"Personalize":status,bold,Brushes.White,19,11);
+   g.DrawString(settings&&!banner&&DateTime.UtcNow>=lightUntil?"Personalize":status,bold,Brushes.White,19,11);
    g.DrawString(expanded?"Collapse  −":"Open  +",small,accent,Width-86,13);
    if(Width<400)return;
    for(int i=offset;i<9;i++){
@@ -541,6 +623,10 @@ class Island:Form,IMessageFilter {
     g.DrawString(buttons[i],settings?small:Font,primary?Brushes.Black:i==8?Brushes.LightSalmon:i==9||i==7?accent:Brushes.White,new Rectangle(x,y,123,34),fmt);
    }
    if(settings)g.DrawString(privateMode?"Notification text: hidden   ·   Click to show":"Notification text: visible   ·   Click to hide",small,accent,new Rectangle(4,197,398,34),fmt);
+   if(settings){
+    g.DrawString("Brightness: "+(brightMode?(brightFailed?"Unavailable":"Island"):"Windows")+"   ·   Click to switch",small,accent,new Rectangle(4,231,398,28),fmt);
+    g.DrawString(brightMode?(brightKeys?"Shift + scroll   or   Ctrl + Alt + PgUp / PgDn":"Shift + scroll over the island"):"Use your regular Windows controls",small,Brushes.LightGray,new Rectangle(4,259,398,27),fmt);
+   }
    if(settings)g.DrawString("Volume keys: "+(keys?"Island":preferIsland?"Island unavailable":"Windows")+"   ·   Click here to switch",small,Brushes.LightGray,new Rectangle(4,163,398,34),fmt);
   }
  }
@@ -552,7 +638,7 @@ class Island:Form,IMessageFilter {
    else OpenSender();
    return;
   }
-  if(settings&&expanded&&e.Y>=197){privateMode=!privateMode;Save();return;}
+  if(settings&&expanded&&e.Y>=231){if(e.Y<259)SwitchLight();return;}if(settings&&expanded&&e.Y>=197){privateMode=!privateMode;Save();return;}
   if(e.Y<42&&banner&&e.X<165&&!settings&&DateTime.UtcNow>=showUntil){OpenSender();return;}
   if(e.Y<42){tick.Interval=16;expanded=!expanded;settings=false;Invalidate();return;}
   if(settings&&expanded&&e.Y>=163){ToggleKeys();return;}
@@ -695,4 +781,5 @@ class BrowserTabs{
  }catch{MessageBox.Show("Unable to open the website.");}finally{searching=false;}
  }
 }
+
 
