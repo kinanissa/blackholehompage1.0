@@ -395,13 +395,28 @@ class Island:Form,IMessageFilter {
  [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mods,uint key);
  [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr hwnd,int id);
  void KeysOff(){if(!keys)return;keys=false;for(int k=173;k<=175;k++)UnregisterHotKey(IntPtr.Zero,k);Application.RemoveMessageFilter(this);}
+ string VolumePath { get { return Path.Combine(Path.GetDirectoryName(file),"volume-keys.txt"); } }
+ bool preferIsland;
+ void RestoreKeys(){
+  try{preferIsland=File.Exists(VolumePath)&&File.ReadAllText(VolumePath).Trim()=="Island";}
+  catch(IOException){return;}catch(UnauthorizedAccessException){return;}
+  if(preferIsland)EnableKeys();
+ }
+ bool EnableKeys(){
+  if(keys)return true;
+  for(int k=173;k<=175;k++)if(!RegisterHotKey(IntPtr.Zero,k,0,(uint)k)){
+   for(int j=173;j<k;j++)UnregisterHotKey(IntPtr.Zero,j);
+   return false;
+  }
+  Application.AddMessageFilter(this);keys=true;return true;
+ }
  void ToggleKeys(){
- if(keys)KeysOff();else{
- for(int k=173;k<=175;k++)if(!RegisterHotKey(IntPtr.Zero,k,0,(uint)k)){
- for(int j=173;j<k;j++)UnregisterHotKey(IntPtr.Zero,j);
- MessageBox.Show("Windows reserved the volume keys. Scroll over the island instead.");return;}
- Application.AddMessageFilter(this);keys=true;}
- Invalidate();
+  preferIsland=!preferIsland;
+  if(!preferIsland)KeysOff();
+  else if(!EnableKeys())MessageBox.Show("Volume keys unavailable. Windows will handle them until the next launch. You can still scroll over the island.");
+  try{Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllText(VolumePath,preferIsland?"Island":"Windows");}
+  catch(Exception ex){MessageBox.Show("Could not save volume key preference. "+ex.Message);}
+  Invalidate();
  }
  protected override void OnFormClosed(FormClosedEventArgs e){KeysOff();base.OnFormClosed(e);}
  public bool PreFilterMessage(ref Message m){
@@ -436,7 +451,7 @@ class Island:Form,IMessageFilter {
   Text="Blackhole Island";StartPosition=FormStartPosition.Manual;
   Font=new Font("Segoe UI",15,GraphicsUnit.Pixel);ForeColor=Color.White;Cursor=Cursors.Hand;
   Size=new Size(260,42);LayoutPill();
-  if(!preview)Shown+=delegate{try{var saved=File.ReadAllLines(file);privateMode=saved.Length>7&&saved[7]=="private";enabled=saved.Length>6&&saved[6]=="on"&&UserNotificationListener.Current.GetAccessStatus()==UserNotificationListenerAccessStatus.Allowed;}catch{};};
+  if(!preview)Shown+=delegate{RestoreKeys();try{var saved=File.ReadAllLines(file);privateMode=saved.Length>7&&saved[7]=="private";enabled=saved.Length>6&&saved[6]=="on"&&UserNotificationListener.Current.GetAccessStatus()==UserNotificationListenerAccessStatus.Allowed;}catch{};};
   tick.Interval=120;tick.Tick+=delegate{
    long now=uptime.ElapsedMilliseconds;
    if(now>=volDue){volDue=now+110;ReadVolume();}
@@ -526,7 +541,7 @@ class Island:Form,IMessageFilter {
     g.DrawString(buttons[i],settings?small:Font,primary?Brushes.Black:i==8?Brushes.LightSalmon:i==9||i==7?accent:Brushes.White,new Rectangle(x,y,123,34),fmt);
    }
    if(settings)g.DrawString(privateMode?"Notification text: hidden   ·   Click to show":"Notification text: visible   ·   Click to hide",small,accent,new Rectangle(4,197,398,34),fmt);
-   if(settings)g.DrawString("Volume keys: "+(keys?"Island":"Windows")+"   ·   Click here to switch",small,Brushes.LightGray,new Rectangle(4,163,398,34),fmt);
+   if(settings)g.DrawString("Volume keys: "+(keys?"Island":preferIsland?"Island unavailable":"Windows")+"   ·   Click here to switch",small,Brushes.LightGray,new Rectangle(4,163,398,34),fmt);
   }
  }
  protected override void OnKeyDown(KeyEventArgs e){if(e.KeyCode==Keys.Escape&&banner){ClearAlert();return;}if(e.KeyCode==Keys.Escape)expanded=false;if(e.KeyCode==Keys.Space)expanded=!expanded;}
@@ -680,3 +695,4 @@ class BrowserTabs{
  }catch{MessageBox.Show("Unable to open the website.");}finally{searching=false;}
  }
 }
+

@@ -1,6 +1,12 @@
-# Blackhole Island changelog
+﻿# Blackhole Island changelog
 
-[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.19.msix)
+[Setup guide](Blackhole-Island-Guide.pdf) · [Download the Windows preview](BlackholeIsland-1.0.20.msix)
+
+## 1.0.20 — Volume keys remember your choice
+
+* Choose Island or Windows under Settings > Volume keys. The app saves your selection immediately and restores it on launch. When upgrading from 1.0.19, choose Island once if the switch still shows Windows.
+* If another app has the keys, the island shows “Island unavailable” and tries again on the next launch. Scrolling over the island still adjusts volume.
+* Tested both saved preferences with temporary settings. Confirmed Island mode stayed selected after closing and reopening the installed app.
 
 ## 1.0.19 — Reuse Edge tabs
 Web alerts check existing Microsoft Edge windows before opening the site. The island uses available addresses and recognizable tab titles. If it cannot confirm a match, it opens the website normally. A read-only test found WhatsApp Web. Live switching still needs broader testing.
