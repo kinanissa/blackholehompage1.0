@@ -1,10 +1,29 @@
 # Blackhole Island
 
-A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen brightness and video controls in a small, customizable bar above your windows. Your wallpaper stays unchanged.
+`Windows 11`  `v1.0.37`  `Free`  `Unsigned preview`
 
-**[Download 1.0.37 for Windows 11](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.37.msix)** · [PDF setup guide](Blackhole-Island-Guide.pdf) · [Changelog](CHANGELOG.md) · [Linear](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1037-d91d1c68d4c0) · [C# source](Island.cs)
+Keep a countdown above your windows, scroll to adjust volume and launch pinned apps from a dock on any screen. Your wallpaper stays the same.
 
-> **Unsigned preview.** Installation requires administrator approval and can affect all users. Windows cannot verify the publisher. Review the source and the [checksum](SHA256SUMS.txt) before installing. Use a PC you manage. There is no need to turn off security protections or install a certificate.
+**[Download for Windows 11 ↓](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.37.msix)** · [Read the C# source](Island.cs) · [Setup guide](Blackhole-Island-Guide.pdf) · [Checksums](SHA256SUMS.txt) · [Changelog](CHANGELOG.md)
+
+> [!IMPORTANT]
+> Windows cannot verify the publisher of this unsigned preview. Installation requires administrator approval and can affect all users. Review the source and setup guide first. A matching checksum confirms the file matches the published copy. It cannot establish that the app is safe.
+
+![Windows desktop with the compact Island at the top and Blackhole Dock at the bottom](docs/desktop.png)
+
+## Try these controls
+
+| Task | How |
+| --- | --- |
+| Keep a timer visible | Start a Windows Clock timer. Once it appears in the Island, minimize Clock. |
+| Adjust sound | Scroll over the Island. |
+| Change brightness | Hold Shift and scroll on a supported laptop. |
+| Pin an app or site | Right-click the dock. Drag icons to reorder them. |
+| Switch networks | Click Wi-Fi beside the clock and select a network. |
+
+## Before installing
+
+Use a Windows 11 PC you manage. Notification access is optional. You can [build from source](#build-from-source) on 64-bit Windows 11.
 
 ## Get started
 
@@ -13,6 +32,8 @@ A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen
 3. Launch **Blackhole Island Preview** from Start. Click the pill to expand and select **Settings**. Alerts are optional.
 
 ## What's new in 1.0.37
+
+![Illustration of the countdown in the Island](docs/island.svg)
 
 **Timers stay visible when you minimize Windows Clock.** Wait until the timer appears on the Island before minimizing. The Island counts down from the last reading and resyncs when you restore the timer view. Windows Clock handles the alarm.
 
@@ -35,7 +56,7 @@ A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen
 
 **More to come.** Custom icons are still being drawn. For now the dock uses available Windows app icons and fallback artwork. You can try your own PNGs in the Icons folder beside the app preferences. Match each filename to its app name and restart the Island.
 
-[All changes since 1.0.21](CHANGELOG.md) · [Linear project changelog](https://linear.app/kinan-issa/document/windows-island-changelog-prototype-through-1037-d91d1c68d4c0) (workspace access may be required)
+[All changes since 1.0.21](CHANGELOG.md)
 
 [Read the v1.0.37 guide](Blackhole-Island-Guide.pdf) for installation (page 1), alerts (page 2), sound and brightness (page 3), dock settings (page 4), and Clock, Wi-Fi and startup (page 5).
 
@@ -52,6 +73,14 @@ A free Windows 11 desktop preview that puts notifications, Wi-Fi, volume, screen
 This full-trust desktop app can read notification text when you grant permission. Hide previews with the **Notification text** setting or turn alerts off. Revoke access in Windows privacy settings. App choices and preferences stay on the PC under `%LOCALAPPDATA%\BlackholeHompage1.0` or its packaged equivalent. Opening a web alert checks Edge tab titles and addresses locally. Only click alerts from senders you trust.
 
 Windows Clock detection is experimental. Media controls require a video session that Windows can identify. This project was vibe coded with ChatGPT and Codex.
+
+## FAQ
+
+**Why are video controls missing on YouTube?** Windows must expose a video session the Island can identify. Some browser sessions do not show controls.
+
+**Can I keep the Windows taskbar?** Yes. Leave **Hide taskbars on all screens** off. You can also turn off Blackhole Dock independently.
+
+**How do I remove the preview?** Expand the Island, choose **Exit**, then uninstall Blackhole Island Preview from **Settings → Apps → Installed apps**.
 
 ## Build from source
 
