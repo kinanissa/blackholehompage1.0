@@ -4,7 +4,7 @@
 
 Keep a countdown above your windows, scroll to adjust volume and launch pinned apps from a dock on any screen. Your wallpaper stays the same.
 
-**[Download for Windows 11 ↓](https://github.com/kinanissa/blackholehompage1.0/raw/refs/heads/main/BlackholeIsland-1.0.37.msix)** · [Read the C# source](Island.cs) · [Setup guide](Blackhole-Island-Guide.pdf) · [Checksums](SHA256SUMS.txt) · [Changelog](CHANGELOG.md)
+**[Download for Windows 11 ↓](https://github.com/kinanissa/blackholehompage1.0/releases/download/v1.0.37/BlackholeIsland-1.0.37.msix)** · [Release notes](https://github.com/kinanissa/blackholehompage1.0/releases/tag/v1.0.37) · [Read the C# source](Island.cs) · [Setup guide](Blackhole-Island-Guide.pdf) · [Checksums](SHA256SUMS.txt) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
 > Windows cannot verify the publisher of this unsigned preview. Installation requires administrator approval and can affect all users. Review the source and setup guide first. A matching checksum confirms the file matches the published copy. It cannot establish that the app is safe.
